@@ -12,7 +12,7 @@
 4. **算肩和腕**：用参考姿态确定肘平面，解 J1～J3，再用目标法兰朝向解 J5～J7。
 5. **选解并检查限位**：本例 SDK 产生 4 组候选，最终返回 `[0, -35.091, 0, -103.732, 0, 48.823, 0]°`。如果保持位置不变、把夹爪改为竖直向下，则在第 3 步就因腕心太远而失败。
 
-> **数据来源**：使用厂家 [GentoSkye V3.0 M6SC-696 默认配置](../人形版本_CT040701_SDK040701_261026/控制器/00040701/cfg_default_040701/GentoSkye-V3.0_M6SC-696-V4.0_00040701.ini) 和 SDK `00040701` 离线计算。`6.6.7.100` 的 SDK 连接返回 `-2`，未读取实机参数。100 mm 是示例值，不是夹爪标定值。下文按调用顺序拆解核心代码；第 6 节可整段离线运行。
+> **数据来源**：使用厂家 [GentoSkye V3.0 M6SC-696 默认配置](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/%E6%8E%A7%E5%88%B6%E5%99%A8/00040701/cfg_default_040701/GentoSkye-V3.0_M6SC-696-V4.0_00040701.ini) 和 SDK `00040701` 离线计算。`6.6.7.100` 的 SDK 连接返回 `-2`，未读取实机参数。100 mm 是示例值，不是夹爪标定值。下文按调用顺序拆解核心代码；第 6 节可整段离线运行。
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
 
 ## 1. 准备目标 TCP 和参考关节，调用 Python 入口
 
-单臂入口是 `robot.inverse_kinematics(arm_idx, params)`，`0` 为左臂，`1` 为右臂。参数结构见 [GentoRobot.py：FX_InvKineSolverParams](../人形版本_CT040701_SDK040701_261026/SDK/00040701/PYTHON_SDK/GentoRobot.py#L499)。
+单臂入口是 `robot.inverse_kinematics(arm_idx, params)`，`0` 为左臂，`1` 为右臂。参数结构见 [GentoRobot.py：FX_InvKineSolverParams](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/PYTHON_SDK/GentoRobot.py#L499)。
 
 | 字段 | 含义 |
 |---|---|
@@ -65,7 +65,7 @@ T_arm_tcp = inverse(T_body_arm) @ T_body_tcp
 
 `@` 表示矩阵乘法。这里的 `arm` 是单臂基座 B，不是三角形的肩点 S。**换到单臂基座系后，不需要预先再减 174.5 mm**，求解器会用自己的肩点计算距离。若目标原本就在单臂基座系，直接使用。
 
-厂家 [Skye 双臂示例](../人形版本_CT040701_SDK040701_261026/SDK/00040701/PYTHON_EXAMPLE/example_kine_BasicKinematics_withGentoSkyeBody.py#L159) 对两只手臂分别执行这个变换。左、右臂必须各用自己的基座矩阵。
+厂家 [Skye 双臂示例](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/PYTHON_EXAMPLE/example_kine_BasicKinematics_withGentoSkyeBody.py#L159) 对两只手臂分别执行这个变换。左、右臂必须各用自己的基座矩阵。
 
 ### 1.3 哪几行真正把目标送给求解器？
 
@@ -89,9 +89,9 @@ result = robot.inverse_kinematics(0, params)
 
 沿源码追踪这一次调用：
 
-1. [GentoRobot.py](../人形版本_CT040701_SDK040701_261026/SDK/00040701/PYTHON_SDK/GentoRobot.py#L3275) 用 `byref(ik_structure_params)` 把同一个输入输出结构体传给动态库。
-2. [L1Robot.cpp](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/L1Robot/L1Robot.cpp#L8235) 检查运动学句柄，[L0KineMotion.cpp](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/L0KineMotion.cpp#L228) 根据臂编号找到对应的运动学对象。
-3. [OnSolveArmIK](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXArmKinematics.cpp#L140) 调用 [FX_Robot_Kine_IK](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2925)。M6 默认 `Type=1017`，进入 `FX_InvKine_Pilot_CCS`，先调 `FX_InvKine_Pilot` 做几何逆解，再检查 CCS 限位。
+1. [GentoRobot.py](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/PYTHON_SDK/GentoRobot.py#L3275) 用 `byref(ik_structure_params)` 把同一个输入输出结构体传给动态库。
+2. [L1Robot.cpp](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/L1Robot/L1Robot.cpp#L8235) 检查运动学句柄，[L0KineMotion.cpp](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/L0KineMotion.cpp#L228) 根据臂编号找到对应的运动学对象。
+3. [OnSolveArmIK](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXArmKinematics.cpp#L140) 调用 [FX_Robot_Kine_IK](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2925)。M6 默认 `Type=1017`，进入 `FX_InvKine_Pilot_CCS`，先调 `FX_InvKine_Pilot` 做几何逆解，再检查 CCS 限位。
 
 ## 2. 从目标 TCP 倒推法兰和腕心
 
@@ -102,7 +102,7 @@ T_B_F = T_B_TCP @ inverse(T_F_TCP)
 T_B_W = T_B_F   @ inverse(T_W_F)
 ```
 
-这正是 [FX_InvKine_Pilot 中的两次矩阵乘法](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1394)：
+这正是 [FX_InvKine_Pilot 中的两次矩阵乘法](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1394)：
 
 ```cpp
 FX_MMM44(solve_para->m_Input_IK_TargetTCP, pRobot->m_KineBase.m_InvTool, m_flan);
@@ -132,7 +132,7 @@ FX_MMM44(m_flan, pRobot->m_KineBase.m_InvFlange, m_wrist);
 
 ### 3.1 SDK 拿什么距离判断？
 
-[求解器](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1407) 把肩点记作 `pa`，腕心记作 `pb`，两点间的距离记作 `ablen`。下面将原代码中三个坐标分量的重复赋值写成循环：
+[求解器](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1407) 把肩点记作 `pa`，腕心记作 `pb`，两点间的距离记作 `ablen`。下面将原代码中三个坐标分量的重复赋值写成循环：
 
 ```cpp
 for (int i = 0; i < 3; ++i) {
@@ -152,7 +152,7 @@ if (ablen + 0.001 >= SPC->cart_len) {
 
 ### 3.2 为什么比较的是 602.08 mm，而不是 696 mm？
 
-在 [M6 默认配置](../人形版本_CT040701_SDK040701_261026/控制器/00040701/cfg_default_040701/GentoSkye-V3.0_M6SC-696-V4.0_00040701.ini) 中，`R.A0` 和 `R.A1` 分别对应左、右臂。下面以 `R.A0` 为例：
+在 [M6 默认配置](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/%E6%8E%A7%E5%88%B6%E5%99%A8/00040701/cfg_default_040701/GentoSkye-V3.0_M6SC-696-V4.0_00040701.ini) 中，`R.A0` 和 `R.A1` 分别对应左、右臂。下面以 `R.A0` 为例：
 
 | 参数 | 值（mm） | 对应的几何量 |
 |---|---:|---|
@@ -173,7 +173,7 @@ if (ablen + 0.001 >= SPC->cart_len) {
                    287   314
 ```
 
-P 是肘点在肩腕轴上的投影。零位的 `SW = 287 + 314 = 601 mm`，而两段斜边才是参与余弦定理的有效长度。按 [CCS 初始化源码](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L240)：
+P 是肘点在肩腕轴上的投影。零位的 `SW = 287 + 314 = 601 mm`，而两段斜边才是参与余弦定理的有效长度。按 [CCS 初始化源码](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L240)：
 
 $$
 L_1 = \sqrt{287^2 + 18^2} \approx 287.56,\qquad
@@ -214,7 +214,7 @@ Angt = 180° − Ang1 − Ang2 ≈ 173.13°
 候选 2：J4 = Angt + θ − 360° ≈ −103.73°
 ```
 
-M6 默认配置的 J4 范围是 `[-145°, 60°]`，所以第一组超限，第二组在范围内。这个例子使用接近第二组的参考姿态，实际返回 `J4 ≈ -103.73°`。参见 [J4 求解分支](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1447)。
+M6 默认配置的 J4 范围是 `[-145°, 60°]`，所以第一组超限，第二组在范围内。这个例子使用接近第二组的参考姿态，实际返回 `J4 ≈ -103.73°`。参见 [J4 求解分支](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1447)。
 
 ## 4. 确定肘平面，解肩部 J1～J3 和腕部 J5～J7
 
@@ -240,7 +240,7 @@ M6 默认配置的 J4 范围是 `[-145°, 60°]`，所以第一组超限，第�
 - `ZSPType = 0`（`NEAR_REF`）：由参考 J1～J3 确定第三关节坐标系的 X 轴，作为参考方向。
 - `ZSPType = 1`（`NEAR_DIR`）：使用 `m_Input_IK_ZSPPara` 的前三个数作为参考方向。它不是肘点的绝对坐标。
 
-令 `z` 为从肩指向腕心的单位向量，`r` 为参考方向。SDK 用 `y = normalize(z × r)`、`x = normalize(y × z)` 建立参考平面。若 `r` 与 `z` 近似平行，叉积接近零，不能稳定确定平面。参见 [肘平面与零空间策略](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1514)。
+令 `z` 为从肩指向腕心的单位向量，`r` 为参考方向。SDK 用 `y = normalize(z × r)`、`x = normalize(y × z)` 建立参考平面。若 `r` 与 `z` 近似平行，叉积接近零，不能稳定确定平面。参见 [肘平面与零空间策略](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L1514)。
 
 ```cpp
 FX_VectCross(va2b_norm, ref_vx, NSP_vy);
@@ -253,7 +253,7 @@ FX_VectNorm(NSP_vx);
 
 ### 4.2 肩部：把大臂方向分解为 J1～J3
 
-以普通非奇异的 A 分支为例。[构造方向矩阵的代码](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2075) 根据肩腕距、两段有效臂长和肘部偏移求出上臂、前臂的轴向，再与肘平面参考方向做叉乘，构造正交坐标轴。三根轴按列组成 `A_M123` 和 `A_M567`。前者描述肩部需要产生的旋转，后者作为腕部补偿的参考。
+以普通非奇异的 A 分支为例。[构造方向矩阵的代码](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2075) 根据肩腕距、两段有效臂长和肘部偏移求出上臂、前臂的轴向，再与肘平面参考方向做叉乘，构造正交坐标轴。三根轴按列组成 `A_M123` 和 `A_M567`。前者描述肩部需要产生的旋转，后者作为腕部补偿的参考。
 
 ```cpp
 if (FX_Matrix2ZYZ_DGR(A_M123, solve_para->m_DGR1, solve123) == FX_TRUE) {
@@ -271,7 +271,7 @@ if (FX_Matrix2ZYZ_DGR(A_M123, solve_para->m_DGR1, solve123) == FX_TRUE) {
 
 ### 4.3 腕部：补足目标法兰朝向
 
-大臂和前臂已经产生了一部分旋转。求解器将 `A_M567` 转置得到 `A_M567_inv`，再乘第 2 步保留的法兰旋转矩阵 `flange`，求出腕部还差多少旋转。下面合并展示 [剩余旋转计算](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2233) 和 M6 的 CCS 分支：
+大臂和前臂已经产生了一部分旋转。求解器将 `A_M567` 转置得到 `A_M567_inv`，再乘第 2 步保留的法兰旋转矩阵 `flange`，求出腕部还差多少旋转。下面合并展示 [剩余旋转计算](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2233) 和 M6 的 CCS 分支：
 
 ```cpp
 FX_MMM33(A_M567_inv, flange, A_M567_tran);
@@ -305,11 +305,11 @@ joints = result.m_Output_RetJoint[:]  # 按 J1、J2、…、J7 排列，单位�
 
 此版 Python 接口成功时返回原参数结构，失败时返回整数错误码。不要写 `if result:`，负数也是真值。尤其是竖直向下的例子：底层把参考角复制回输出缓冲区后返回失败；这七个数不能当作逆解。
 
-源码：[肩部角分解](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2166) · [腕部角分解](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2331) · [候选比较](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2633) · [CCS 限位检查](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2774)。
+源码：[肩部角分解](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2166) · [腕部角分解](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2331) · [候选比较](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2633) · [CCS 限位检查](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/ArmKinematics/FXKinematics.cpp#L2774)。
 
 ## 6. 完整示例：给两个目标 TCP，直接读 IK 结果
 
-在仓库根目录运行下面的 Python 代码。需要本地已解压的厂家目录、与系统匹配的 `libGentoSDKPY.so`（Linux）以及 NumPy。示例读取默认 INI，调用 `init_single_arm_manual()` 初始化左臂，不调用 `link()`，也不发送任何控制指令。动力学项用零占位，仅用于几何逆解。
+先将 [tianji_gento_skye_sdk](https://github.com/splendidsummer/tianji_gento_skye_sdk) 克隆到当前目录（或将下方 `root` 改为本地 SDK 路径），再运行下面的 Python 代码。需要与系统匹配的 `libGentoSDKPY.so`（Linux）以及 NumPy。示例读取默认 INI，调用 `init_single_arm_manual()` 初始化左臂，不调用 `link()`，也不发送任何控制指令。动力学项用零占位，仅用于几何逆解。
 
 ```python
 import configparser
@@ -318,7 +318,7 @@ import sys
 
 import numpy as np
 
-root = Path("人形版本_CT040701_SDK040701_261026")
+root = Path("tianji_gento_skye_sdk")
 sys.path.insert(0, str((root / "SDK/00040701").resolve()))
 from PYTHON_SDK.GentoRobot import FX_InvKineSolverParams, GentoRobot
 
@@ -388,7 +388,7 @@ finally:
 ## 7. 解不出来或关节角突变时查什么？
 
 1. **同一位置换朝向后失败**：先按第 2 节算腕心，再判断肩腕距。检查是否错把躯干系当作单臂基座系、错把米当作毫米，或重复扣除了工具偏移。
-2. **连续目标之间跳解**：第一帧通常用当前反馈角，下一帧用上一帧成功且检查通过的解。失败时停止沿用该帧的输出。参见 [MoveL 逐点选参考角](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Kinematics/MotionPlanner/FXAxisPln.cpp#L817)。
+2. **连续目标之间跳解**：第一帧通常用当前反馈角，下一帧用上一帧成功且检查通过的解。失败时停止沿用该帧的输出。参见 [MoveL 逐点选参考角](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Kinematics/MotionPlanner/FXAxisPln.cpp#L817)。
 
 | 错误码 | 含义与排查方向 |
 |---|---|
@@ -396,4 +396,4 @@ finally:
 | `-1010` | 目标不可达或奇异。核对基座系、工具偏移、肩腕距和 `m_Output_IsDeg`。 |
 | `-1011` | 选中解超限。检查 `m_Output_JntExdTags`、参考姿态及 J6/J7 联合限制。 |
 
-错误码定义见 [FXErrorCode.h](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/Common/FXErrorCode.h#L104)。若要确认具体实机是否与默认配置一致，应在控制器连接成功后对照 [SDK 在线初始化读取的参数](../人形版本_CT040701_SDK040701_261026/SDK/00040701/C_SDK/L1Robot/L1Robot.cpp#L7854)，核对 `R.BASIC.SubName`、两臂的 `BASIC.Type`、DH、法兰与限位，并另行确认应用设置的工具变换。
+错误码定义见 [FXErrorCode.h](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/Common/FXErrorCode.h#L104)。若要确认具体实机是否与默认配置一致，应在控制器连接成功后对照 [SDK 在线初始化读取的参数](https://github.com/splendidsummer/tianji_gento_skye_sdk/blob/main/SDK/00040701/C_SDK/L1Robot/L1Robot.cpp#L7854)，核对 `R.BASIC.SubName`、两臂的 `BASIC.Type`、DH、法兰与限位，并另行确认应用设置的工具变换。
